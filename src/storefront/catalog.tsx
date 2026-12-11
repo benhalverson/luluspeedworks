@@ -281,11 +281,18 @@ export function ProductImage({ src, name }: { src: string; name: string }) {
   );
 }
 
+function ProductColors({ run, href }: { run?: string; href: string }) {
+  return run ? (
+    <CatalogApp key={run + href} id={Number(href.split("/").pop())} />
+  ) : null;
+}
+
 /** Render a catalog link that exits guidance before selecting a product. */
 const ProductEntry = createComponentImplementation(
   {
     name: "ProductEntry",
     schema: z.object({
+      run: z.string().optional(),
       name: CommonSchemas.DynamicString,
       description: CommonSchemas.DynamicString,
       image: CommonSchemas.DynamicString,
@@ -311,6 +318,7 @@ const ProductEntry = createComponentImplementation(
         {props.description}
       </p>
       <p className="mt-2 text-sm text-primary">{props.price}</p>
+      <ProductColors run={props.run} href={props.href} />
     </li>
   ),
 );
@@ -364,12 +372,7 @@ const ProductFocus = createComponentImplementation(
                 {props.selectedDescription}
               </p>
               <p className="text-sm text-muted-foreground">SKU: {props.sku}</p>
-              {props.run && props.href ? (
-                <CatalogApp
-                  key={props.run + props.href}
-                  id={Number(props.href.split("/").pop())}
-                />
-              ) : null}
+              <ProductColors run={props.run} href={props.href} />
               {props.href ? (
                 <Link
                   className="my-3 block underline"

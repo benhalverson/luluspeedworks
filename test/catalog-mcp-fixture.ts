@@ -2,11 +2,14 @@ const uri = "ui://lulu/catalog/colors.html";
 export const blue = "11111111-1111-4111-8111-111111111111";
 export const red = "22222222-2222-4222-8222-222222222222";
 
-export function catalogReply(request: {
-  method: string;
-  id?: number;
-  params?: { arguments?: { productId: number } };
-}) {
+export function catalogReply(
+  request: {
+    method: string;
+    id?: number;
+    params?: { arguments?: { productId: number } };
+  },
+  name = "Pit tray",
+) {
   const productId = request.params?.arguments?.productId;
   const replies: Record<string, object> = {
     initialize: { protocolVersion: "2025-11-25" },
@@ -28,7 +31,7 @@ export function catalogReply(request: {
     "tools/call": {
       structuredContent: {
         productId,
-        name: "Pit tray",
+        name,
         material: "PLA",
         colors: [
           { filamentId: blue, color: "Blue" },
