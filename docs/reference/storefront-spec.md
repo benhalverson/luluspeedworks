@@ -144,7 +144,7 @@ Natural-language mutations such as “add two” may use the same validated muta
 
 Every agent run carries session/run identifiers and a starting state revision. Serialize conflicting mutations; ignore or cancel stale visual results after newer customer actions. Disconnect/reconnect must not replay cart/payment mutations. Reconstruct the latest valid surface and confirmed state after a failed run. Stream lifecycle and validated data/UI updates through AG-UI; retain the last valid UI until a replacement validates. Reject unknown components, invalid references, disallowed bindings, oversized output, and unsupported actions before rendering/execution. Bound retries; malformed output must never execute a tool.
 
-Initial model evaluation target is `@cf/zai-org/glm-5.3-flash` through Workers AI. [Cloudflare documents](https://developers.cloudflare.com/workers-ai/models/glm-5.3-flash/) tool and streaming parameters; that is not evidence of reliable storefront schema adherence. Run the acceptance corpus in section 9 before enabling live inference. No automatic switch to a second paid provider.
+The backend uses `@cf/google/gemma-4-26b-a4b-it` through Workers AI. Run the acceptance corpus in section 9 to evaluate storefront schema adherence before enabling live inference. If inference fails, use the storefront fallback. No automatic switch to a second paid provider. [Cloudflare model details](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/)
 
 ## 7. Checkout state machine
 
