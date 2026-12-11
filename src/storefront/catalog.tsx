@@ -16,6 +16,8 @@ import { DialogContent } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
 import { AccountPanel } from "./account";
 import { accountRoute, authClient, returnDestination } from "./auth";
+import { CatalogApp } from "./catalog-app";
+import { ColorOption } from "./color-option";
 
 function AccountDialog() {
   const { pathname } = useLocation();
@@ -280,11 +282,18 @@ export function ProductImage({ src, name }: { src: string; name: string }) {
   );
 }
 
+function ProductColors({ run, href }: { run?: string; href: string }) {
+  return run ? (
+    <CatalogApp key={run + href} id={Number(href.split("/").pop())} />
+  ) : null;
+}
+
 /** Render a catalog link that exits guidance before selecting a product. */
 const ProductEntry = createComponentImplementation(
   {
     name: "ProductEntry",
     schema: z.object({
+      run: z.string().optional(),
       name: CommonSchemas.DynamicString,
       description: CommonSchemas.DynamicString,
       image: CommonSchemas.DynamicString,
@@ -310,6 +319,7 @@ const ProductEntry = createComponentImplementation(
         {props.description}
       </p>
       <p className="mt-2 text-sm text-primary">{props.price}</p>
+      <ProductColors run={props.run} href={props.href} />
     </li>
   ),
 );
@@ -319,6 +329,7 @@ const ProductFocus = createComponentImplementation(
   {
     name: "ProductFocus",
     schema: z.object({
+      run: z.string().optional(),
       title: CommonSchemas.DynamicString,
       description: CommonSchemas.DynamicString,
       selectedTitle: CommonSchemas.DynamicString,
@@ -362,6 +373,7 @@ const ProductFocus = createComponentImplementation(
                 {props.selectedDescription}
               </p>
               <p className="text-sm text-muted-foreground">SKU: {props.sku}</p>
+              <ProductColors run={props.run} href={props.href} />
               {props.href ? (
                 <Link
                   className="my-3 block underline"
@@ -575,16 +587,6 @@ const Configuration = createComponentImplementation(
   ),
 );
 
-const ColorOption = createComponentImplementation(
-  {
-    name: "ColorOption",
-    schema: z.object({
-      value: CommonSchemas.DynamicString,
-      label: CommonSchemas.DynamicString,
-    }),
-  },
-  ({ props }) => <option value={props.value}>{props.label}</option>,
-);
 const DetailImage = createComponentImplementation(
   {
     name: "DetailImage",

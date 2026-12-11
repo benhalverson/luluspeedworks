@@ -12,6 +12,7 @@ import {
   unknownFit,
 } from "./agent-binding-fixtures";
 import { mockCatalog } from "./catalog-fixtures";
+import { catalogReply } from "./catalog-mcp-fixture";
 import { renderWithClient as render, testClient } from "./query-client";
 
 type Batch = ReturnType<typeof bindingFixture>;
@@ -48,6 +49,12 @@ function stubShopping(
   if (!catalog) throw Error("Missing catalog mock");
   vi.mocked(fetch).mockImplementation((url, init) => {
     const path = new URL(String(url)).pathname;
+    if (path === "/mcp")
+      return Promise.resolve(
+        Response.json(
+          catalogReply(JSON.parse(String(init?.body)), "Tool holder"),
+        ),
+      );
     if (path === "/api/auth/get-session")
       return Promise.resolve(Response.json(null));
     if (path === "/cart/create")
@@ -298,6 +305,37 @@ it("keeps the previous bound surface unchanged when a later batch changes data b
   ).toHaveValue("Keep the previous result if this response fails");
   fireEvent.click(screen.getByRole("button", { name: "Shop all" }));
   await screen.findByText("Part 1");
+});
+
+it("opens colors on the sole result when the model leaves focus empty", async () => {
+  stubShopping(({ runId, uiRevision }) =>
+    response(
+      bindingStream(
+        { runId, uiRevision },
+        { ...bindingFixture([101], null), runId, uiRevision },
+      ),
+    ),
+  );
+  render(<App />);
+  await screen.findByRole("link", { name: "Part 1" });
+  ask("Find the Tool holder");
+  await screen.findByRole("link", { name: "Tool holder" });
+  const frame = await screen.findByTitle("Available colors for Tool holder");
+  expect(frame.closest("li")).toHaveTextContent("Tool holder");
+  expect(
+    screen.queryByRole("link", { name: "Choose this product" }),
+  ).toBeNull();
+  const options = vi
+    .mocked(fetch)
+    .mock.calls.filter(
+      ([url, init]) =>
+        String(url).endsWith("/mcp") &&
+        JSON.parse(String(init?.body)).method === "tools/call",
+    );
+  expect(options).toHaveLength(1);
+  expect(JSON.parse(String(options[0]?.[1]?.body)).params.arguments).toEqual({
+    productId: 101,
+  });
 });
 
 it("renders ambiguous and absent matches with unknown fit and no selected product", async () => {

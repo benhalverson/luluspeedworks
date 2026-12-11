@@ -111,29 +111,32 @@ export function createCatalogController(
     apply(batch) {
       // Keep direct category navigation in the trusted shell. The server may
       // compose and order the validated browse/focus nodes, never purchase UI.
-      const messages = batch.messages.map((message) =>
-        "updateDataModel" in message
-          ? message
-          : {
-              ...message,
-              updateComponents: {
-                ...message.updateComponents,
-                components: message.updateComponents.components.map((node) =>
-                  node.component === "ProductRail"
-                    ? {
-                        ...node,
-                        controls: [
-                          "category-all",
-                          "category-rc",
-                          "category-pit",
-                        ],
-                      }
-                    : node,
-                ),
-              },
-            },
-      );
-      processor.processMessages(messages);
+      const [data, graph] = batch.messages;
+      const nodes = graph.updateComponents.components;
+      const entries = nodes.filter((node) => node.component === "ProductEntry");
+      const optionsOwner =
+        nodes.find(
+          (node) => node.component === "ProductFocus" && node.active,
+        ) ?? (entries.length === 1 ? entries[0] : undefined);
+      processor.processMessages([
+        data,
+        {
+          ...graph,
+          updateComponents: {
+            ...graph.updateComponents,
+            components: nodes.map((node) =>
+              node.component === "ProductRail"
+                ? {
+                    ...node,
+                    controls: ["category-all", "category-rc", "category-pit"],
+                  }
+                : node === optionsOwner
+                  ? { ...node, run: batch.runId }
+                  : node,
+            ),
+          },
+        },
+      ]);
       composed = true;
     },
   });
@@ -223,6 +226,7 @@ export function createCatalogController(
       agent.reset();
     },
     interact,
+    interruptSelection: agent.interrupt,
     /** Invalidate guidance on a route change; same-URL clicks use interact directly. */
     navigate(next: string) {
       if (location === next) return;

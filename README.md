@@ -22,7 +22,7 @@ Use the Node and pnpm versions pinned in [package.json](package.json) and [.nvmr
 For a separately running development API, create `.env.development.local` in the repository root:
 
 ```dotenv
-VITE_API_ORIGIN=http://localhost:8788
+VITE_API_ORIGIN=http://localhost:8787
 ```
 
 Then run `pnpm dev`. Vite loads this Git-ignored file in development mode; an explicit shell `VITE_API_ORIGIN` takes precedence. Restart the development server after changing the file. The API must allow `http://localhost:3000`.
