@@ -128,7 +128,9 @@ export function createCatalogController(
                           "category-pit",
                         ],
                       }
-                    : node,
+                    : node.component === "ProductFocus"
+                      ? { ...node, run: batch.runId }
+                      : node,
                 ),
               },
             },

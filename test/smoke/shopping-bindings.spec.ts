@@ -6,6 +6,9 @@ import {
 } from "../agent-binding-fixtures";
 import { checkLayout, expect, test } from "./fixtures";
 
+// Opaque MCP frames deny access to Playwright's service-worker blocker.
+test.use({ serviceWorkers: "allow" });
+
 const cartId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const sessionId = "73f4ebed-0967-4112-8484-ed0263749e61";
 

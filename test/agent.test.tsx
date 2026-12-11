@@ -15,6 +15,7 @@ import { readAgentStream } from "../src/storefront/agent-stream";
 import { createCatalogController } from "../src/storefront/controller";
 import { agentFixture } from "./agent-fixtures";
 import { mockCatalog } from "./catalog-fixtures";
+import { blue, catalogReply, red } from "./catalog-mcp-fixture";
 import { renderWithClient as render, testClient } from "./query-client";
 
 const cartId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -106,6 +107,10 @@ function shoppingFetch(
   if (!catalog) throw new Error("Missing catalog fixture");
   vi.mocked(fetch).mockImplementation((input, init) => {
     const path = new URL(String(input)).pathname;
+    if (path === "/mcp")
+      return Promise.resolve(
+        Response.json(catalogReply(JSON.parse(String(init?.body)))),
+      );
     if (path === "/api/auth/get-session")
       return Promise.resolve(Response.json(null));
     if (path === "/cart/create")
@@ -162,6 +167,35 @@ it("renders a real validated A2UI composition, retains direct browsing and sends
   });
   expect(JSON.stringify(requests[1]?.[0])).not.toContain(session.capability);
   expect(localStorage.getItem("agent")).toBeNull();
+  const frame = await screen.findByTitle<HTMLIFrameElement>(
+    "Available colors for Pit tray",
+  );
+  const send = (filamentId: string) =>
+    act(() =>
+      window.dispatchEvent(
+        new window.MessageEvent("message", {
+          source: frame.contentWindow,
+          origin: "null",
+          data: {
+            jsonrpc: "2.0",
+            id: 3,
+            method: "ui/update-model-context",
+            params: { structuredContent: { productId: 1, filamentId } },
+          },
+        }),
+      ),
+    );
+  send(blue);
+  send(red);
+  expect(screen.getByRole("button", { name: "Bag (0)" })).toBeVisible();
+  expect(
+    vi
+      .mocked(fetch)
+      .mock.calls.filter(([url]) => String(url).endsWith("/runs")),
+  ).toHaveLength(1);
+  expect(
+    vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("/cart/")),
+  ).toBe(false);
   fireEvent.click(screen.getByRole("button", { name: "Shop all" }));
   await screen.findByText("Part 1");
   expect(

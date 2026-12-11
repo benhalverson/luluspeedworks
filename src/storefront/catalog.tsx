@@ -16,6 +16,7 @@ import { DialogContent } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
 import { AccountPanel } from "./account";
 import { accountRoute, authClient, returnDestination } from "./auth";
+import { CatalogApp } from "./catalog-app";
 
 function AccountDialog() {
   const { pathname } = useLocation();
@@ -319,6 +320,7 @@ const ProductFocus = createComponentImplementation(
   {
     name: "ProductFocus",
     schema: z.object({
+      run: z.string().optional(),
       title: CommonSchemas.DynamicString,
       description: CommonSchemas.DynamicString,
       selectedTitle: CommonSchemas.DynamicString,
@@ -362,6 +364,12 @@ const ProductFocus = createComponentImplementation(
                 {props.selectedDescription}
               </p>
               <p className="text-sm text-muted-foreground">SKU: {props.sku}</p>
+              {props.run && props.href ? (
+                <CatalogApp
+                  key={props.run + props.href}
+                  id={Number(props.href.split("/").pop())}
+                />
+              ) : null}
               {props.href ? (
                 <Link
                   className="my-3 block underline"

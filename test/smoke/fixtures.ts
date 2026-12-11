@@ -1,6 +1,7 @@
 import { test as base, expect, type Page } from "@playwright/test";
 import { draft } from "../admin-fixtures";
 import { preparation } from "../admin-mutation-fixtures";
+import { catalogReply } from "../catalog-mcp-fixture";
 
 type Reply = { status?: number; body: unknown };
 export function draftList(value = draft()) {
@@ -85,7 +86,9 @@ export const test = base.extend<{
       let reply = await (responses.get(`${key}${url.search}`) ??
         responses.get(key));
       if (!reply) {
-        if (url.pathname === "/api/auth/get-session")
+        if (key === "POST /mcp")
+          reply = { body: catalogReply(request.postDataJSON()) };
+        else if (url.pathname === "/api/auth/get-session")
           reply = {
             body: {
               user: {

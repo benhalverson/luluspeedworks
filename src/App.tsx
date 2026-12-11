@@ -21,6 +21,7 @@ import { accountRoute, authClient, returnDestination } from "./storefront/auth";
 import { cartActionSchema, useCart } from "./storefront/cart";
 import { useCartSessionRecovery } from "./storefront/cart-session";
 import { cartView } from "./storefront/cart-view";
+import { CatalogSelection } from "./storefront/catalog-app";
 import { CheckoutPage } from "./storefront/checkout";
 import {
   type Category,
@@ -139,6 +140,7 @@ function Storefront() {
       : (session.data?.user?.id ?? null),
   );
   const agentPrepare = useEffectEvent(async (signal: AbortSignal) => {
+    if (!bag.cartId && !session.data?.user) return { accountId: null };
     if (!bag.cartId) await bag.mutation.mutateAsync({ kind: "initialize" });
     signal.throwIfAborted();
     return {
@@ -313,6 +315,19 @@ function Storefront() {
     }
   }, [pathname]);
   return controller?.surface ? (
-    <A2uiSurface surface={controller.surface} />
+    <CatalogSelection.Provider
+      value={(product, color) =>
+        setConfigurations((current) => ({
+          ...current,
+          [product]: {
+            ...(current[product] ?? emptyConfiguration),
+            color,
+            unavailable: false,
+          },
+        }))
+      }
+    >
+      <A2uiSurface surface={controller.surface} />
+    </CatalogSelection.Provider>
   ) : null;
 }
