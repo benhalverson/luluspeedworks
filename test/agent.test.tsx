@@ -101,16 +101,25 @@ function deferred<T>() {
 function shoppingFetch(
   run: (body: typeof expected) => Response | Promise<Response> = (body) =>
     response(events(body)),
+  available = () => [blue, red],
 ) {
   mockCatalog(2);
   const catalog = vi.mocked(fetch).getMockImplementation();
   if (!catalog) throw new Error("Missing catalog fixture");
   vi.mocked(fetch).mockImplementation((input, init) => {
     const path = new URL(String(input)).pathname;
-    if (path === "/mcp")
-      return Promise.resolve(
-        Response.json(catalogReply(JSON.parse(String(init?.body)))),
-      );
+    if (path === "/mcp") {
+      const reply = catalogReply(JSON.parse(String(init?.body)));
+      if (reply.result && "structuredContent" in reply.result) {
+        const options = reply.result.structuredContent as {
+          colors: { filamentId: string }[];
+        };
+        options.colors = options.colors.filter((row) =>
+          available().includes(row.filamentId),
+        );
+      }
+      return Promise.resolve(Response.json(reply));
+    }
     if (path === "/api/auth/get-session")
       return Promise.resolve(Response.json(null));
     if (path === "/cart/create")
@@ -202,6 +211,175 @@ it("renders a real validated A2UI composition, retains direct browsing and sends
     screen.queryByRole("link", { name: "Pit tray" }),
   ).not.toBeInTheDocument();
   expect(screen.getByText("The bench is clear.")).toBeVisible();
+});
+
+it("keeps a newer picker choice when an older red selection finishes", async () => {
+  const release = deferred<void>();
+  const started = deferred<void>();
+  let runs = 0;
+  window.history.replaceState(null, "", "/products/1");
+  const cartKey = "lulu-cart-v2:https://api.luluspeedworks.com";
+  const saved = JSON.stringify({
+    cartId,
+    guestToken,
+    ownerId: null,
+    revision: guestToken,
+    pending: false,
+  });
+  localStorage.setItem(cartKey, saved);
+  shoppingFetch(async (body) => {
+    if (++runs === 1) return response(events(body));
+    started.resolve();
+    await release.promise;
+    const stream = events(body);
+    stream.splice(
+      2,
+      0,
+      custom("lulu.cart.v1", {
+        runId: body.runId,
+        uiRevision: body.uiRevision,
+        result: {
+          status: "selected",
+          selection: {
+            productId: 1,
+            filamentId: red,
+            material: "PLA",
+            color: "Red",
+            quantity: 1,
+          },
+        },
+      }),
+    );
+    return response(stream);
+  });
+  const base = vi.mocked(fetch).getMockImplementation()!;
+  vi.mocked(fetch).mockImplementation((input, init) => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/product/1")
+      return Promise.resolve(
+        Response.json({
+          id: 1,
+          name: "Pit tray",
+          description: "",
+          price: 2,
+          image: "",
+          categories: [],
+          skuNumber: "TRAY",
+          filamentType: "PLA",
+        }),
+      );
+    if (path === "/v2/colors")
+      return Promise.resolve(
+        Response.json({
+          success: true,
+          data: [
+            [blue, "Blue"],
+            [red, "Red"],
+          ].map(([publicId, color]) => ({
+            publicId,
+            color,
+            name: color,
+            profile: "PLA",
+            available: true,
+          })),
+        }),
+      );
+    return base(input, init);
+  });
+  render(<App />);
+  await screen.findByRole("option", { name: /Blue/ });
+  ask();
+  const frame = await screen.findByTitle<HTMLIFrameElement>(
+    "Available colors for Pit tray",
+  );
+  ask("Make it red");
+  await started.promise;
+  await act(async () => {
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        source: frame.contentWindow,
+        origin: "null",
+        data: {
+          jsonrpc: "2.0",
+          id: 3,
+          method: "ui/update-model-context",
+          params: { structuredContent: { productId: 1, filamentId: blue } },
+        },
+      }),
+    );
+    release.resolve();
+  });
+  const child = frame.contentWindow!;
+  const post = vi.spyOn(child, "postMessage");
+  act(() =>
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        source: child,
+        origin: "null",
+        data: { jsonrpc: "2.0", method: "ui/notifications/initialized" },
+      }),
+    ),
+  );
+  expect(post.mock.lastCall?.[0]).toMatchObject({
+    params: { structuredContent: { selectedFilamentId: blue } },
+  });
+  fireEvent.click(screen.getByRole("link", { name: "Pit tray" }));
+  await waitFor(() =>
+    expect(screen.getByLabelText("Color", { exact: true })).toHaveValue(blue),
+  );
+  expect(runs).toBe(2);
+  expect(localStorage.getItem(cartKey)).toBe(saved);
+});
+
+it("restores the same part's selection on a new run and clears a withdrawn option", async () => {
+  let ids = [blue, red];
+  shoppingFetch(undefined, () => ids);
+  render(<App />);
+  await screen.findByText("Part 1");
+  async function open() {
+    const old = screen.queryByTitle("Available colors for Pit tray");
+    ask();
+    await waitFor(() =>
+      expect(screen.getByTitle("Available colors for Pit tray")).not.toBe(old),
+    );
+    const frame = screen.getByTitle<HTMLIFrameElement>(
+      "Available colors for Pit tray",
+    );
+    const child = frame.contentWindow!;
+    const post = vi.spyOn(child, "postMessage");
+    function notify(method: string, params?: object) {
+      act(() =>
+        window.dispatchEvent(
+          new MessageEvent("message", {
+            source: child,
+            origin: "null",
+            data: { jsonrpc: "2.0", method, params },
+          }),
+        ),
+      );
+    }
+    notify("ui/notifications/initialized");
+    return { post, notify };
+  }
+  const first = await open();
+  first.notify("ui/update-model-context", {
+    structuredContent: { productId: 1, filamentId: blue },
+  });
+  const second = await open();
+  expect(second.post.mock.lastCall?.[0]).toMatchObject({
+    params: { structuredContent: { selectedFilamentId: blue } },
+  });
+  ids = [red];
+  const third = await open();
+  expect(third.post.mock.lastCall?.[0]).toMatchObject({
+    params: { structuredContent: { selectedFilamentId: "" } },
+  });
+  expect(
+    vi
+      .mocked(fetch)
+      .mock.calls.filter(([url]) => String(url).endsWith("/runs")),
+  ).toHaveLength(3);
+  expect(screen.getByRole("button", { name: "Bag (0)" })).toBeVisible();
 });
 
 it.each([

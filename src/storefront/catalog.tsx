@@ -17,6 +17,7 @@ import { Input } from "../components/ui/input";
 import { AccountPanel } from "./account";
 import { accountRoute, authClient, returnDestination } from "./auth";
 import { CatalogApp } from "./catalog-app";
+import { ColorOption } from "./color-option";
 
 function AccountDialog() {
   const { pathname } = useLocation();
@@ -586,16 +587,6 @@ const Configuration = createComponentImplementation(
   ),
 );
 
-const ColorOption = createComponentImplementation(
-  {
-    name: "ColorOption",
-    schema: z.object({
-      value: CommonSchemas.DynamicString,
-      label: CommonSchemas.DynamicString,
-    }),
-  },
-  ({ props }) => <option value={props.value}>{props.label}</option>,
-);
 const DetailImage = createComponentImplementation(
   {
     name: "DetailImage",

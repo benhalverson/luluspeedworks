@@ -213,6 +213,24 @@ it("keeps signed-in shopping connected to its account bag from the bench", async
       .mock.calls.filter(([url]) => String(url).endsWith("/cart/create")),
   ).toHaveLength(1);
 });
+it("selects a contextual color for a guest before a bag exists", async () => {
+  localStorage.clear();
+  session.data = null;
+  renderWithClient(<App />);
+  await screen.findByRole("option", { name: "red — Red PLA" });
+  ask();
+  await waitFor(() =>
+    expect(screen.getByLabelText("Color")).toHaveValue(colorId),
+  );
+  const requests = vi.mocked(fetch).mock.calls;
+  const run = requests.find(([url]) => String(url).endsWith("/runs"));
+  expect(JSON.parse(String(run?.[1]?.body)).selection.productId).toBe(1);
+  expect(
+    requests.some(([url]) =>
+      new URL(String(url)).pathname.startsWith("/cart/"),
+    ),
+  ).toBe(false);
+});
 it("uses a validated selected event to change existing deterministic product controls", async () => {
   renderWithClient(<App />);
   await screen.findByRole("option", { name: "red — Red PLA" });

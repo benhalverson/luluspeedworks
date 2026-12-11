@@ -226,6 +226,7 @@ export function createCatalogController(
       agent.reset();
     },
     interact,
+    interruptSelection: agent.interrupt,
     /** Invalidate guidance on a route change; same-URL clicks use interact directly. */
     navigate(next: string) {
       if (location === next) return;

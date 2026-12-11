@@ -10,7 +10,11 @@ const optionsSchema = z.object({
   name: z.string(),
   colors: z
     .array(
-      z.object({ filamentId: z.string().uuid(), color: z.string().min(1) }),
+      z.object({
+        filamentId: z.string().uuid(),
+        color: z.string().trim().min(1),
+        name: z.string().trim().min(1).optional(),
+      }),
     )
     .max(512)
     .refine(
@@ -84,7 +88,7 @@ export async function openCatalogApp(
       z.object({
         uri: z.literal(uri),
         mimeType: z.literal(mimeType),
-        text: z.string().min(1).max(32768),
+        text: z.string().min(1).max(1_048_576),
       }),
     ])
     .parse(resource.contents);

@@ -10,9 +10,10 @@ import { z } from "zod";
 import { type CatalogOptions, openCatalogApp } from "./catalog-mcp";
 import sandbox from "./catalog-sandbox.html?raw";
 
-export const CatalogSelection = createContext<
-  ((id: number, filamentId: string) => void) | null
->(null);
+export const CatalogSelection = createContext<{
+  configurations: Record<number, { color: string }>;
+  select(id: number, filamentId: string, direct: boolean): void;
+} | null>(null);
 const origin =
   import.meta.env.VITE_API_ORIGIN || "https://api.luluspeedworks.com";
 const appVersion = "2026-01-26";
@@ -28,7 +29,27 @@ function ColorFrame({
   options: CatalogOptions;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const select = useContext(CatalogSelection);
+  const selection = useContext(CatalogSelection);
+  const saved = selection?.configurations[options.productId]?.color ?? "";
+  const color = options.colors.some((option) => option.filamentId === saved)
+    ? saved
+    : "";
+  const initialized = useRef(false);
+  useLayoutEffect(() => {
+    if (saved !== color) selection?.select(options.productId, "", false);
+    if (initialized.current)
+      frame.current?.contentWindow?.postMessage(
+        {
+          jsonrpc: "2.0",
+          method: "ui/notifications/tool-result",
+          params: {
+            content: [],
+            structuredContent: { ...options, selectedFilamentId: color },
+          },
+        },
+        "*",
+      );
+  }, [options, color, saved, selection]);
   useLayoutEffect(() => {
     const receive = (event: MessageEvent) => {
       const child = frame.current?.contentWindow;
@@ -62,13 +83,17 @@ function ColorFrame({
           },
         });
       } else if (method === "ui/notifications/initialized") {
+        initialized.current = true;
         send({
           method: "ui/notifications/tool-input",
           params: { arguments: { productId: options.productId } },
         });
         send({
           method: "ui/notifications/tool-result",
-          params: { content: [], structuredContent: options },
+          params: {
+            content: [],
+            structuredContent: { ...options, selectedFilamentId: color },
+          },
         });
       } else if (method === "ui/update-model-context") {
         const value = z
@@ -87,7 +112,11 @@ function ColorFrame({
                 color.filamentId === value.data.structuredContent.filamentId,
             ))
         ) {
-          select?.(options.productId, value.data.structuredContent.filamentId);
+          selection?.select(
+            options.productId,
+            value.data.structuredContent.filamentId,
+            true,
+          );
           send({ id, result: {} });
         } else
           send({ id, error: { code: -32602, message: "Invalid selection" } });
@@ -96,7 +125,7 @@ function ColorFrame({
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
-  }, [html, options, select]);
+  }, [html, options, selection, color]);
   return (
     <iframe
       ref={frame}
