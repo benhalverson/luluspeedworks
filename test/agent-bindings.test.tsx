@@ -317,6 +317,7 @@ it("opens colors on the sole result when the model leaves focus empty", async ()
     ),
   );
   render(<App />);
+  await screen.findByRole("link", { name: "Part 1" });
   ask("Find the Tool holder");
   await screen.findByRole("link", { name: "Tool holder" });
   const frame = await screen.findByTitle("Available colors for Tool holder");
