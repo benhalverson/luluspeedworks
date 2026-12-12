@@ -6,15 +6,15 @@ A guest on luluspeedworks.com asks for a part, sees the matching catalog item an
 
 ## First milestone
 
-Pit Bench hosts the MCP App on the storefront. The host’s shopping model interprets the request and composes the shopping view using Lulu’s approved A2UI components. The MCP server exposes the existing catalog, selection, and cart operations. Tool calls from the app use those operations directly. A click on an available color can therefore update the selection without another model call.
+Pit Bench renders the shopping view on its existing A2UI React surface. The host’s shopping model interprets the request and composes the shopping view using Lulu’s approved A2UI components. The MCP server exposes the existing catalog, selection, and cart operations. Tool calls from Pit Bench use those operations directly. A click on an available color can therefore update the selection without another model call.
 
 | Responsibility | Repository | Expected behavior |
 | --- | --- | --- |
-| Host the shopping view | `luluspeedworks` | Open the MCP App in Pit Bench. Render validated A2UI product cards, color choices, and cart information. Let the customer use chat or direct controls. |
+| Host the shopping view | `luluspeedworks` | Render product cards, color choices, and cart information with the storefront’s registered A2UI React components. Let the customer use chat or direct controls. |
 | Supply product facts | `3dprinter-farm` | Return matching catalog items and the currently available colors for a specific item and material. Validate the selection again when adding it. |
 | Update the bag | Both | Use the same cart and ownership checks as the existing storefront. Display the API-confirmed result. Preserve guest-cart persistence as it works today. |
 
-MCP Apps supplies the connection between the host, the tool, and its interactive view. A2UI supplies Lulu’s component and data-binding format within that view. The web storefront is the first host for acceptance. Support for another chat client can be evaluated separately.
+The storefront reads structured color data from the MCP tool and binds the picker to the product in the A2UI graph. The API also advertises an interactive resource for MCP Apps clients that request one.
 
 ## Acceptance scenarios
 

@@ -176,26 +176,12 @@ it("renders a real validated A2UI composition, retains direct browsing and sends
   });
   expect(JSON.stringify(requests[1]?.[0])).not.toContain(session.capability);
   expect(localStorage.getItem("agent")).toBeNull();
-  const frame = await screen.findByTitle<HTMLIFrameElement>(
-    "Available colors for Pit tray",
-  );
-  const send = (filamentId: string) =>
-    act(() =>
-      window.dispatchEvent(
-        new window.MessageEvent("message", {
-          source: frame.contentWindow,
-          origin: "null",
-          data: {
-            jsonrpc: "2.0",
-            id: 3,
-            method: "ui/update-model-context",
-            params: { structuredContent: { productId: 1, filamentId } },
-          },
-        }),
-      ),
-    );
-  send(blue);
-  send(red);
+  const picker = await screen.findByRole("combobox", {
+    name: "Available colors",
+  });
+  fireEvent.change(picker, { target: { value: blue } });
+  fireEvent.change(picker, { target: { value: red } });
+  expect(picker).toHaveValue(red);
   expect(screen.getByRole("button", { name: "Bag (0)" })).toBeVisible();
   expect(
     vi
@@ -289,40 +275,16 @@ it("keeps a newer picker choice when an older red selection finishes", async () 
   render(<App />);
   await screen.findByRole("option", { name: /Blue/ });
   ask();
-  const frame = await screen.findByTitle<HTMLIFrameElement>(
-    "Available colors for Pit tray",
-  );
+  const picker = await screen.findByRole("combobox", {
+    name: "Available colors",
+  });
   ask("Make it red");
   await started.promise;
   await act(async () => {
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        source: frame.contentWindow,
-        origin: "null",
-        data: {
-          jsonrpc: "2.0",
-          id: 3,
-          method: "ui/update-model-context",
-          params: { structuredContent: { productId: 1, filamentId: blue } },
-        },
-      }),
-    );
+    fireEvent.change(picker, { target: { value: blue } });
     release.resolve();
   });
-  const child = frame.contentWindow!;
-  const post = vi.spyOn(child, "postMessage");
-  act(() =>
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        source: child,
-        origin: "null",
-        data: { jsonrpc: "2.0", method: "ui/notifications/initialized" },
-      }),
-    ),
-  );
-  expect(post.mock.lastCall?.[0]).toMatchObject({
-    params: { structuredContent: { selectedFilamentId: blue } },
-  });
+  expect(picker).toHaveValue(blue);
   fireEvent.click(screen.getByRole("link", { name: "Pit tray" }));
   await waitFor(() =>
     expect(screen.getByLabelText("Color", { exact: true })).toHaveValue(blue),
@@ -337,43 +299,19 @@ it("restores the same part's selection on a new run and clears a withdrawn optio
   render(<App />);
   await screen.findByText("Part 1");
   async function open() {
-    const old = screen.queryByTitle("Available colors for Pit tray");
+    const old = screen.queryByRole("combobox", { name: "Available colors" });
     ask();
-    await waitFor(() =>
-      expect(screen.getByTitle("Available colors for Pit tray")).not.toBe(old),
-    );
-    const frame = screen.getByTitle<HTMLIFrameElement>(
-      "Available colors for Pit tray",
-    );
-    const child = frame.contentWindow!;
-    const post = vi.spyOn(child, "postMessage");
-    function notify(method: string, params?: object) {
-      act(() =>
-        window.dispatchEvent(
-          new MessageEvent("message", {
-            source: child,
-            origin: "null",
-            data: { jsonrpc: "2.0", method, params },
-          }),
-        ),
-      );
-    }
-    notify("ui/notifications/initialized");
-    return { post, notify };
+    return waitFor(() => {
+      const picker = screen.getByRole("combobox", { name: "Available colors" });
+      expect(picker).not.toBe(old);
+      return picker;
+    });
   }
   const first = await open();
-  first.notify("ui/update-model-context", {
-    structuredContent: { productId: 1, filamentId: blue },
-  });
-  const second = await open();
-  expect(second.post.mock.lastCall?.[0]).toMatchObject({
-    params: { structuredContent: { selectedFilamentId: blue } },
-  });
+  fireEvent.change(first, { target: { value: blue } });
+  expect(await open()).toHaveValue(blue);
   ids = [red];
-  const third = await open();
-  expect(third.post.mock.lastCall?.[0]).toMatchObject({
-    params: { structuredContent: { selectedFilamentId: "" } },
-  });
+  expect(await open()).toHaveValue("");
   expect(
     vi
       .mocked(fetch)

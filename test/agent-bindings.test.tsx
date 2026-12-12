@@ -320,8 +320,10 @@ it("opens colors on the sole result when the model leaves focus empty", async ()
   await screen.findByRole("link", { name: "Part 1" });
   ask("Find the Tool holder");
   await screen.findByRole("link", { name: "Tool holder" });
-  const frame = await screen.findByTitle("Available colors for Tool holder");
-  expect(frame.closest("li")).toHaveTextContent("Tool holder");
+  const picker = await screen.findByRole("combobox", {
+    name: "Available colors",
+  });
+  expect(picker.closest("li")).toHaveTextContent("Tool holder");
   expect(
     screen.queryByRole("link", { name: "Choose this product" }),
   ).toBeNull();
