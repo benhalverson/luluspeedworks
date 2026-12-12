@@ -3,10 +3,6 @@ import { agentFixture } from "../agent-fixtures";
 import { order } from "../order-fixtures";
 import { checkLayout, deferred, expect, test } from "./fixtures";
 
-// Playwright's worker-blocking init script reads navigator.serviceWorker in
-// every frame. The browser intentionally denies that getter in the MCP sandbox.
-test.use({ serviceWorkers: "allow" });
-
 function completedAgentStream(
   sessionId: string,
   runId: string,

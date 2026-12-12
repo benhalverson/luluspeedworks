@@ -2,7 +2,11 @@ import { A2uiSurface, createComponentImplementation } from "@a2ui/react/v0_9";
 import { Catalog, CommonSchemas, MessageProcessor } from "@a2ui/web_core/v0_9";
 import { createRoot } from "react-dom/client";
 import { z } from "zod";
+import { ColorField } from "../src/storefront/color-field";
 import { ColorOption } from "../src/storefront/color-option";
+import "@fontsource/barlow/latin-400.css";
+import "@fontsource/barlow/latin-600.css";
+import "../src/styles.css";
 
 const optionsSchema = z.object({
   productId: z.number().int().positive(),
@@ -36,35 +40,28 @@ const picker = createComponentImplementation(
     }),
   },
   ({ props, buildChild }) => (
-    <>
-      <label>
-        Available colors
-        <select
-          disabled={props.disabled}
-          value={props.selected}
-          onChange={(event) => {
-            if (!options) return;
-            const filamentId = event.currentTarget.value;
-            update(options, filamentId);
-            send({
-              id: nextId++,
-              method: "ui/update-model-context",
-              params: {
-                structuredContent: { productId: options.productId, filamentId },
-              },
-            });
-          }}
-        >
-          <option value="">Choose a color</option>
-          {props.colors.map((child) =>
-            typeof child === "string"
-              ? buildChild(child)
-              : buildChild(child.id, child.basePath),
-          )}
-        </select>
-      </label>
-      <span role="status">{props.status}</span>
-    </>
+    <ColorField
+      value={props.selected}
+      disabled={props.disabled}
+      status={props.status}
+      onChange={(filamentId) => {
+        if (!options) return;
+        update(options, filamentId);
+        send({
+          id: nextId++,
+          method: "ui/update-model-context",
+          params: {
+            structuredContent: { productId: options.productId, filamentId },
+          },
+        });
+      }}
+    >
+      {props.colors.map((child) =>
+        typeof child === "string"
+          ? buildChild(child)
+          : buildChild(child.id, child.basePath),
+      )}
+    </ColorField>
   ),
 );
 const catalog = new Catalog("https://luluspeedworks.com/catalog/colors/v1", [

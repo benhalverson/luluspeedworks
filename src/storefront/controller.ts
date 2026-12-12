@@ -115,25 +115,38 @@ export function createCatalogController(
       const nodes = graph.updateComponents.components;
       const entries = nodes.filter((node) => node.component === "ProductEntry");
       const optionsOwner =
-        nodes.find(
-          (node) => node.component === "ProductFocus" && node.active,
-        ) ?? (entries.length === 1 ? entries[0] : undefined);
+        nodes
+          .filter((node) => node.component === "ProductFocus")
+          .find((node) => node.active) ??
+        (entries.length === 1 ? entries[0] : undefined);
       processor.processMessages([
         data,
         {
           ...graph,
           updateComponents: {
             ...graph.updateComponents,
-            components: nodes.map((node) =>
-              node.component === "ProductRail"
-                ? {
-                    ...node,
-                    controls: ["category-all", "category-rc", "category-pit"],
-                  }
-                : node === optionsOwner
-                  ? { ...node, run: batch.runId }
-                  : node,
-            ),
+            components: [
+              ...nodes.map((node) =>
+                node.component === "ProductRail"
+                  ? {
+                      ...node,
+                      controls: ["category-all", "category-rc", "category-pit"],
+                    }
+                  : node === optionsOwner
+                    ? { ...node, picker: "catalog-colors" }
+                    : node,
+              ),
+              ...(optionsOwner
+                ? [
+                    {
+                      id: "catalog-colors",
+                      component: "ColorPicker",
+                      href: optionsOwner.href,
+                      run: batch.runId,
+                    },
+                  ]
+                : []),
+            ],
           },
         },
       ]);

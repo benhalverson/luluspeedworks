@@ -16,7 +16,7 @@ import { DialogContent } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
 import { AccountPanel } from "./account";
 import { accountRoute, authClient, returnDestination } from "./auth";
-import { CatalogApp } from "./catalog-app";
+import { ColorPicker } from "./catalog-picker";
 import { ColorOption } from "./color-option";
 
 function AccountDialog() {
@@ -282,18 +282,12 @@ export function ProductImage({ src, name }: { src: string; name: string }) {
   );
 }
 
-function ProductColors({ run, href }: { run?: string; href: string }) {
-  return run ? (
-    <CatalogApp key={run + href} id={Number(href.split("/").pop())} />
-  ) : null;
-}
-
 /** Render a catalog link that exits guidance before selecting a product. */
 const ProductEntry = createComponentImplementation(
   {
     name: "ProductEntry",
     schema: z.object({
-      run: z.string().optional(),
+      picker: componentId().optional(),
       name: CommonSchemas.DynamicString,
       description: CommonSchemas.DynamicString,
       image: CommonSchemas.DynamicString,
@@ -301,7 +295,7 @@ const ProductEntry = createComponentImplementation(
       href: CommonSchemas.DynamicString,
     }),
   },
-  ({ props, context }) => (
+  ({ props, context, buildChild }) => (
     <li className="min-w-0 border-b border-border pb-4 [overflow-wrap:anywhere]">
       <ProductImage key={props.image} src={props.image} name={props.name} />
       <h3 className="mt-2 font-medium">
@@ -319,7 +313,7 @@ const ProductEntry = createComponentImplementation(
         {props.description}
       </p>
       <p className="mt-2 text-sm text-primary">{props.price}</p>
-      <ProductColors run={props.run} href={props.href} />
+      {props.picker && buildChild(props.picker)}
     </li>
   ),
 );
@@ -329,7 +323,7 @@ const ProductFocus = createComponentImplementation(
   {
     name: "ProductFocus",
     schema: z.object({
-      run: z.string().optional(),
+      picker: componentId().optional(),
       title: CommonSchemas.DynamicString,
       description: CommonSchemas.DynamicString,
       selectedTitle: CommonSchemas.DynamicString,
@@ -373,7 +367,7 @@ const ProductFocus = createComponentImplementation(
                 {props.selectedDescription}
               </p>
               <p className="text-sm text-muted-foreground">SKU: {props.sku}</p>
-              <ProductColors run={props.run} href={props.href} />
+              {props.picker && buildChild(props.picker)}
               {props.href ? (
                 <Link
                   className="my-3 block underline"
@@ -853,6 +847,7 @@ export const componentCatalog = new Catalog(
     Configuration,
     ShoppingComposer,
     ColorOption,
+    ColorPicker,
     DetailImage,
     CartPanel,
     CartLine,

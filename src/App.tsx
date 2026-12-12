@@ -21,7 +21,7 @@ import { accountRoute, authClient, returnDestination } from "./storefront/auth";
 import { cartActionSchema, useCart } from "./storefront/cart";
 import { useCartSessionRecovery } from "./storefront/cart-session";
 import { cartView } from "./storefront/cart-view";
-import { CatalogSelection } from "./storefront/catalog-app";
+import { CatalogSelection } from "./storefront/catalog-picker";
 import { CheckoutPage } from "./storefront/checkout";
 import {
   type Category,
