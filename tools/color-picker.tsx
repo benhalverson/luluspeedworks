@@ -3,6 +3,9 @@ import { Catalog, CommonSchemas, MessageProcessor } from "@a2ui/web_core/v0_9";
 import { createRoot } from "react-dom/client";
 import { z } from "zod";
 import { ColorOption } from "../src/storefront/color-option";
+import "@fontsource/barlow/latin-400.css";
+import "@fontsource/barlow/latin-600.css";
+import "../src/styles.css";
 
 const optionsSchema = z.object({
   productId: z.number().int().positive(),
@@ -36,35 +39,44 @@ const picker = createComponentImplementation(
     }),
   },
   ({ props, buildChild }) => (
-    <>
-      <label>
-        Available colors
-        <select
-          disabled={props.disabled}
-          value={props.selected}
-          onChange={(event) => {
-            if (!options) return;
-            const filamentId = event.currentTarget.value;
-            update(options, filamentId);
-            send({
-              id: nextId++,
-              method: "ui/update-model-context",
-              params: {
-                structuredContent: { productId: options.productId, filamentId },
-              },
-            });
-          }}
+    <div className="grid gap-1.5 px-1 py-1">
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <label className="shrink-0 font-semibold" htmlFor="available-color">
+          Available colors
+        </label>
+        <span
+          role="status"
+          className="text-right text-xs text-muted-foreground"
         >
-          <option value="">Choose a color</option>
-          {props.colors.map((child) =>
-            typeof child === "string"
-              ? buildChild(child)
-              : buildChild(child.id, child.basePath),
-          )}
-        </select>
-      </label>
-      <span role="status">{props.status}</span>
-    </>
+          {props.status}
+        </span>
+      </div>
+      <select
+        id="available-color"
+        className="h-11 w-full min-w-0 rounded border border-input bg-card px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+        disabled={props.disabled}
+        value={props.selected}
+        onChange={(event) => {
+          if (!options) return;
+          const filamentId = event.currentTarget.value;
+          update(options, filamentId);
+          send({
+            id: nextId++,
+            method: "ui/update-model-context",
+            params: {
+              structuredContent: { productId: options.productId, filamentId },
+            },
+          });
+        }}
+      >
+        <option value="">Choose a color</option>
+        {props.colors.map((child) =>
+          typeof child === "string"
+            ? buildChild(child)
+            : buildChild(child.id, child.basePath),
+        )}
+      </select>
+    </div>
   ),
 );
 const catalog = new Catalog("https://luluspeedworks.com/catalog/colors/v1", [

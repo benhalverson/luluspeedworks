@@ -130,7 +130,7 @@ function ColorFrame({
     <iframe
       ref={frame}
       title={`Available colors for ${options.name}`}
-      className="my-3 h-24 w-full border-0"
+      className="my-3 block h-20 w-full border-0 bg-background scheme-dark"
       sandbox="allow-scripts allow-same-origin"
       src={sandboxUrl}
     />
